@@ -1,0 +1,14 @@
+{
+  "baseUrl": "https://oj.example.com",
+  "domain": "",
+  "contestId": "",
+  "username": "",
+  "password": "",
+  "adminPassword": "admin",
+  "pollInterval": 2000,
+  "awards": {
+    "gold": 2,
+    "silver": 3,
+    "bronze": 4
+  }
+}

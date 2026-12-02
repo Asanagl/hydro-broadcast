@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 报告安全漏洞
+    url: https://github.com/Asanagl/hydro-broadcast/security/advisories/new
+    about: 安全问题请私下报告，不要发公开 issue
+  - name: 📖 常见问题
+    url: https://github.com/Asanagl/hydro-broadcast#常见问题
+    about: 部署、连接、MOD 登录、多显示器等常见问题

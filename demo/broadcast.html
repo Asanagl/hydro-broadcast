@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ICPC Resolver — Broadcast Demo</title>
+<style>
+:root{--bg:#050507;--row1:#121317;--row2:#191b20;--bd:#262932;--ac:#1f9d3a;--acbd:#34d058;--fts:#0f7631;--wa:#c82333;--wabd:#f87171;--pend:#2563eb;--pendbd:#93c5fd}
+*{box-sizing:border-box}
+html{font-size:min(1.02vw,1.8vh);height:100%;overflow:hidden}
+body{margin:0;height:100vh;overflow:hidden;background:var(--bg);
+  background-image:radial-gradient(ellipse 75% 32% at 50% -6%,rgba(37,99,235,.14),transparent 68%);
+  color:#f8fafc;display:flex;flex-direction:column;
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.mono{font-variant-numeric:tabular-nums}
+.bar{display:flex;align-items:center;gap:.9rem;padding:.7rem 1.2rem;flex:0 0 auto;
+  background:linear-gradient(180deg,#0d0e12,#07080a);border-bottom:1px solid #22252e}
+.clogo{width:2.2rem;height:2.2rem;border-radius:.4rem;object-fit:contain;background:#111;flex:0 0 auto}
+.title-wrap{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.h1{font-size:1.12rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:.7rem;color:#8b93a5;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .5rem;border-radius:.25rem;font-size:.62rem;font-weight:800;letter-spacing:.08em}
+.badge.frozen{background:rgba(245,158,11,.2);color:#fcd34d;border:1px solid rgba(251,191,36,.4)}
+.badge.resolving{background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(96,165,250,.45)}
+.badge.final{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(52,211,153,.45)}
+.badge.mode{background:rgba(168,85,247,.18);color:#d8b4fe;border:1px solid rgba(168,85,247,.45)}
+.dot{width:.4rem;height:.4rem;border-radius:50%}
+.dot.amber{background:#fbbf24;animation:pulse 1.6s infinite}
+.dot.blue{background:#60a5fa;animation:ping 1.4s infinite}
+.dot.green{background:#34d399}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(96,165,250,.6)}100%{box-shadow:0 0 0 .5rem rgba(96,165,250,0)}}
+.spacer{flex:1}
+.ctrl{display:flex;align-items:center;gap:.4rem}
+.btn{border:1px solid #2d3140;background:#171922;color:#cbd5e1;padding:.32rem .6rem;border-radius:.32rem;
+  font-size:.72rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;transition:.15s}
+.btn:hover{background:#222634;color:#fff}
+.btn.primary{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#3b82f6;color:#fff}
+.btn.ghost{background:transparent}
+.speeds{display:flex;border:1px solid #2d3140;border-radius:.32rem;overflow:hidden}
+.speeds button{border:0;background:#12141b;color:#94a3b8;padding:.32rem .5rem;font-size:.7rem;font-weight:700;cursor:pointer}
+.speeds button.on{background:#1d4ed8;color:#fff}
+.spot{flex:0 0 auto;margin:.55rem 1.2rem 0;padding:.5rem .8rem;display:flex;align-items:center;gap:.8rem;
+  border:1px solid #232838;border-radius:.5rem;background:linear-gradient(90deg,rgba(37,99,235,.1),rgba(15,23,42,.2))}
+.spot-icon{width:2rem;height:2rem;border-radius:.4rem;background:rgba(37,99,235,.18);border:1px solid rgba(59,130,246,.35);display:grid;place-items:center;font-size:.9rem;flex:0 0 auto}
+.spot-txt{display:flex;flex-direction:column;gap:.1rem;min-width:0;flex:1}
+.spot-title{font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-desc{font-size:.68rem;color:#8b93a5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud{display:flex;flex-direction:column;gap:.22rem;align-items:flex-end;flex:0 0 auto}
+.hud-label{font-size:.58rem;color:#8b93a5}
+.hud-bar{display:flex;gap:.1rem}
+.tc-seg{width:.52rem;height:.34rem;border-radius:.05rem;background:#262b36}
+.tc-seg.pass{background:#22c55e}
+.tc-seg.fail{background:#ef4444}
+.tc-seg.run{background:#fbbf24;animation:pulse .5s infinite}
+.legend{display:flex;gap:.3rem;align-items:center;font-size:.58rem;color:#8b93a5;flex:0 0 auto}
+.legend i{display:inline-block;width:.42rem;height:.42rem;border-radius:50%;margin-right:.16rem}
+.head{flex:0 0 auto;display:grid;grid-template-columns:3.4rem 3rem minmax(0,1fr) 4.2rem 4.6rem;
+  align-items:center;gap:.5rem;padding:.45rem 2rem .45rem 1.9rem;font-size:.6rem;font-weight:800;letter-spacing:.12em;color:#7d8598}
+.head .r{text-align:right}
+.head-team{display:flex;flex-direction:column;gap:.3rem;justify-content:flex-end;min-width:0}
+.head-pills{gap:.5rem;font-size:.72rem;font-weight:800;color:#8b93a5;letter-spacing:.04em}
+.head-pills span{text-align:center}
+.head .c{text-align:center}
+.board{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 1.2rem .4rem;scrollbar-width:none}
+.board::-webkit-scrollbar{display:none}
+.row{position:relative;display:grid;grid-template-columns:3.4rem 3rem minmax(0,1fr) 4.2rem 4.6rem;
+  align-items:center;gap:.5rem;padding:.38rem .8rem .42rem .7rem;margin-bottom:.16rem;
+  background:var(--row1);border-bottom:1px solid var(--bd);border-radius:.15rem;
+  transition:background-color .22s,box-shadow .22s;will-change:transform}
+.row:nth-child(even){background:var(--row2)}
+.row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.3rem;background:transparent;border-radius:.15rem 0 0 .15rem}
+.row.gold::before{background:linear-gradient(180deg,#fde047,#eab308 60%,#a16207);box-shadow:0 0 .7rem rgba(250,204,21,.55)}
+.row.silver::before{background:linear-gradient(180deg,#f8fafc,#cbd5e1 60%,#64748b)}
+.row.bronze::before{background:linear-gradient(180deg,#fdba74,#d97706 60%,#92400e)}
+.row.cutoff{border-bottom:2px solid rgba(255,255,255,.16)}
+.col-rank{font-size:1.5rem;font-weight:900;text-align:center;line-height:1;color:#e2e8f0}
+.logo-box{width:2.5rem;height:2.5rem;border-radius:.3rem;background:#fff;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
+.logo-box.blank{background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.2)}
+.logo-box img{width:100%;height:100%;object-fit:contain;display:block}
+.col-team{min-width:0;display:flex;flex-direction:column;gap:.16rem}
+.team-line{display:flex;align-items:baseline;gap:.4rem;min-width:0}
+.tname{font-size:.84rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tschool{font-size:.64rem;color:#7d8598;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.delta{font-size:.62rem;font-weight:800;padding:.04rem .28rem;border-radius:.2rem;background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)}
+.mtag{font-size:.54rem;font-weight:800;padding:.04rem .26rem;border-radius:.18rem;letter-spacing:.07em}
+.mtag.gold{background:rgba(250,204,21,.2);color:#fde047;border:1px solid rgba(250,204,21,.5)}
+.mtag.silver{background:rgba(203,213,225,.15);color:#e2e8f0;border:1px solid rgba(203,213,225,.4)}
+.mtag.bronze{background:rgba(217,119,6,.25);color:#fdba74;border:1px solid rgba(217,119,6,.5)}
+.mtag.champ{background:rgba(250,204,21,.25);color:#fef08a;border:1px solid rgba(250,204,21,.7)}
+.tick{margin-left:auto;color:#34d399;font-weight:900;font-size:.8rem}
+.pills{display:grid;gap:.5rem}
+.pill{height:1.72rem;border-radius:.25rem;display:flex;align-items:center;justify-content:center;gap:.25rem;
+  font-size:.7rem;font-weight:800;line-height:1;overflow:hidden;white-space:nowrap;border:1px solid transparent;position:relative;
+  transition:background-color .45s ease,border-color .45s ease,color .45s ease,box-shadow .45s ease}
+.pill.none{background:#14161c;border-color:#2b303c;color:#5b6373}
+.pill.fts{background:rgba(34,197,94,.2);border-color:#4ade80;color:#c7f9d8}
+.pill.ac{background:var(--ac);border-color:var(--acbd);color:#eaffef}
+.pill.pend{background:var(--pend);border-color:var(--pendbd);color:#eaf2ff}
+.pill.pend.locked{outline:3px solid #fff;outline-offset:2px;animation:lockPulse .9s ease-in-out infinite;
+  box-shadow:0 0 1.4rem rgba(255,255,255,.7)!important}
+@keyframes lockPulse{0%,100%{outline-color:#fff;outline-width:3px}50%{outline-color:rgba(255,255,255,.3);outline-width:2px}}
+.pill.wa{background:var(--wa);border-color:var(--wabd);color:#ffe8e8}
+.pill .star{font-size:.58rem;color:#fef08a}
+/* 揭晓：从封榜蓝色平滑过渡到 AC 绿 / WA 红（无缩放） */
+.pill.morph-from{background:var(--pend)!important;border-color:var(--pendbd)!important;color:#eaf2ff!important;box-shadow:none!important}
+.pill.anim-cases{padding:0!important;gap:0!important}
+.cases{position:absolute;inset:.18rem;display:flex;gap:.1rem;align-items:stretch}
+.case{flex:1 1 0;min-width:0;border-radius:.06rem;background:#1e3a8a;transition:background .07s}
+.case.ok{background:#22c55e}
+.case.bad{background:#ef4444}
+.case.cur{background:#93c5fd}
+.col-solved{text-align:right;padding-right:.35rem;font-size:1.5rem;font-weight:900;line-height:1;color:#f1f5f9}
+.col-solved{transition:color .45s ease}
+.col-pen{text-align:right;padding-right:.35rem;font-size:1rem;font-weight:800;line-height:1;color:#cbd5e1}
+.row.focused{background:linear-gradient(90deg,#1d4ed8,#1e40af 52%,#172554)!important;border-top:1px solid rgba(147,197,253,.65);border-bottom:1px solid rgba(147,197,253,.65);box-shadow:0 10px 30px rgba(29,78,216,.5);z-index:20}
+.row.focused::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(191,219,254,.13) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 2.6s cubic-bezier(.22,1,.36,1) infinite;pointer-events:none}
+@keyframes sweep{0%{transform:translateX(-100%)}55%,100%{transform:translateX(120%)}}
+.row.climbing{background:linear-gradient(90deg,#15803d,#166534 55%,#052e16)!important;border-top:1px solid rgba(134,239,172,.8);border-bottom:1px solid rgba(134,239,172,.8);box-shadow:0 18px 40px -4px rgba(16,185,129,.55);z-index:30}
+.row.champion{background:linear-gradient(90deg,#422006,#271a07 50%,#171717)!important;border-top:1px solid rgba(250,204,21,.75);border-bottom:1px solid rgba(250,204,21,.75)}
+.foot{flex:0 0 auto;display:flex;align-items:center;gap:1rem;padding:.5rem 1.2rem;border-top:1px solid #1c1f28;background:#0a0b0f;font-size:.62rem;color:#8b93a5}
+.mleg{display:flex;gap:.9rem}
+.mleg span{display:flex;align-items:center;gap:.3rem}
+.mleg i{width:.5rem;height:.5rem;border-radius:.1rem;display:inline-block}
+.keys{margin-left:auto;display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end}
+.key{border:1px solid #2d3140;border-radius:.2rem;padding:.05rem .3rem;font-size:.58rem;color:#94a3b8;background:#12141b}
+.overlay{position:fixed;inset:0;background:rgba(3,4,8,.88);backdrop-filter:blur(6px);display:none;place-items:center;z-index:99}
+.overlay.on{display:grid}
+.drop{border:2px dashed #3b82f6;border-radius:.8rem;padding:2.4rem 3rem;text-align:center;background:rgba(29,78,216,.08);max-width:52rem}
+.drop h2{margin:.2rem 0 .4rem;font-size:1.15rem}
+.drop p{margin:.22rem 0;color:#94a3b8;font-size:.74rem;line-height:1.6}
+.drop code{background:#0b1220;border:1px solid #1e293b;border-radius:.2rem;padding:0 .22rem;color:#93c5fd;font-size:.7rem}
+.drop .row2{display:flex;gap:.6rem;justify-content:center;margin-top:1rem;flex-wrap:wrap}
+/* 全屏定名次：确定排名后铺满整屏公布 */
+.announce{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;gap:4rem;
+  background:rgba(3,4,8,.84);backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;transition:opacity .35s ease}
+.announce.on{opacity:1}
+.announce .an-photo{width:26rem;height:26rem;border-radius:1rem;object-fit:cover;background:#141b28;
+  border:1px solid #2b3a55;box-shadow:0 30px 80px rgba(0,0,0,.8);flex:0 0 auto}
+.announce .an-body{display:flex;flex-direction:column;gap:.85rem;min-width:34vw;max-width:46vw}
+.announce .an-label{font-size:.8rem;font-weight:700;letter-spacing:.35em;color:#64748b}
+.announce .an-rank{font-size:8rem;font-weight:900;line-height:.95;color:#fde047;letter-spacing:-.02em}
+.announce .an-rank small{font-size:2rem;color:#94a3b8;font-weight:800;margin-left:.4rem}
+.announce .an-name{font-size:2rem;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce .an-sub{font-size:1rem;color:#94a3b8}
+.announce .an-medal{display:inline-flex;align-items:center;gap:.5rem;font-size:.95rem;font-weight:900;letter-spacing:.12em;
+  padding:.3rem .8rem;border-radius:.35rem;align-self:flex-start}
+.announce .an-medal.gold{background:rgba(250,204,21,.18);color:#fde047;border:1px solid rgba(250,204,21,.55)}
+.announce .an-medal.silver{background:rgba(203,213,225,.14);color:#e2e8f0;border:1px solid rgba(203,213,225,.45)}
+.announce .an-medal.bronze{background:rgba(217,119,6,.22);color:#fdba74;border:1px solid rgba(217,119,6,.55)}
+.announce .an-medal.champ{background:rgba(250,204,21,.25);color:#fef08a;border:1px solid rgba(250,204,21,.75)}
+.announce .an-medal.none{display:none}
+.announce .an-pills{display:grid;gap:.4rem;margin-top:.6rem}
+.announce .an-pills .pill{height:2.3rem;font-size:.88rem;font-weight:800}
+.announce .an-latest{font-size:.8rem;color:#94a3b8;line-height:1.7;margin-top:.2rem;min-height:1.2rem}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%) translateY(2rem);opacity:0;transition:.3s;
+  background:#111827;border:1px solid #374151;color:#e5e7eb;padding:.5rem .9rem;border-radius:.4rem;font-size:.72rem;z-index:100;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<!-- 顶部 -->
+<header class="bar">
+  <img class="clogo" id="cLogo" alt="" style="display:none" />
+  <div class="title-wrap">
+    <div class="h1" id="cName">ICPC Contest</div>
+    <div class="sub" id="cSub">操作 <b class="mono" id="opCnt">0 / 0</b> · 已解封 <b class="mono" id="cnt">0</b> / <b class="mono" id="cntAll">0</b></div>
+  </div>
+  <span class="badge frozen" id="badge"><i class="dot amber"></i><span id="badgeTxt">FROZEN</span></span>
+  <span class="badge mode" id="modeTag" style="display:none">单人赛</span>
+  <div class="spacer"></div>
+  <div class="ctrl">
+    <button class="btn primary" id="btnAuto">▶ 自动滚榜</button>
+    <button class="btn" id="btnStep">⏭ 单步</button>
+    <div class="speeds" id="speeds">
+      <button data-s="0.6">0.6x</button><button data-s="1" class="on">1x</button>
+      <button data-s="2">2x</button><button data-s="4">4x</button>
+    </div>
+    <button class="btn" id="btnSound">🔇</button>
+    <button class="btn" id="btnImport">📂 加载 CDP</button>
+    <button class="btn" id="btnReset">↺ 重置</button>
+  </div>
+</header>
+
+<!-- 聚光灯 + HUD -->
+<div class="spot">
+  <div class="spot-icon" id="spotIcon">🏁</div>
+  <img id="spotThumb" alt="" style="display:none;width:2.2rem;height:2.2rem;border-radius:.35rem;object-fit:cover;background:#1b2433;flex:0 0 auto" />
+  <div class="spot-txt">
+    <div class="spot-title" id="spotTitle">准备就绪 · 点击【自动滚榜】或按空格键开始</div>
+    <div class="spot-desc" id="spotDesc">空格第 1 次【锁定】待解封题目，第 2 次【揭晓】结果</div>
+  </div>
+  <div class="hud">
+    <div class="hud-label">测试点评测进度</div>
+    <div class="hud-bar" id="hudBar"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="head">
+  <div class="c">Rank</div>
+  <div class="c">Inst</div>
+  <div class="head-team"><span>Team &amp; Problems</span><div class="pills head-pills" id="probHead"></div></div>
+  <div class="r">Solved</div>
+  <div class="r">Penalty</div>
+</div>
+
+<div class="board" id="board"></div>
+
+<footer class="foot">
+  <div class="mleg" id="mleg"></div>
+  <div class="keys">
+    <span class="key">Space 锁定/揭晓</span><span class="key">P 自动/暂停</span>
+    <span class="key">M 音效</span><span class="key">R 重置</span>
+  </div>
+</footer>
+
+<!-- 导入面板 -->
+<div class="overlay" id="overlay">
+  <div class="drop">
+    <h2>加载 CDP（CCS Contest Data Package）</h2>
+    <p>需要包含 <code>event-feed.ndjson</code> 以及 <code>teams/</code>、<code>organizations/</code>、<code>contest/</code> 目录</p>
+    <p>队徽/头像读取规则：<code>组织徽标 → teams/&lt;id&gt;/photo.(png|jpg|webp)</code> 或 <code>photo.url</code></p>
+    <div class="row2">
+      <button class="btn primary" id="btnPickDir">📁 选择 CDP 文件夹</button>
+      <button class="btn" id="btnPickFeed">选择 event-feed.ndjson</button>
+      <button class="btn" id="btnDemo">加载内置示例（虚构数据）</button>
+    </div>
+    <p style="margin-top:.9rem;color:#64748b">也可以把整个 CDP 文件夹直接拖进窗口</p>
+  </div>
+</div>
+<input type="file" id="feedInput" accept=".ndjson,.json,application/x-ndjson" hidden />
+<div class="announce" id="announce">
+  <img class="an-photo" id="anPhoto" alt="" />
+  <div class="an-body">
+    <div class="an-label">RANK CONFIRMED</div>
+    <div class="an-rank" id="anRank"></div>
+    <div class="an-name" id="anName"></div>
+    <div class="an-sub" id="anSub"></div>
+    <div class="an-medal" id="anMedal"></div>
+    <div class="an-pills" id="anProblems"></div>
+    <div class="an-latest" id="anLatest"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<style>
+/* 赛时大屏：隐藏所有滚榜控件 */
+#btnAuto,#btnStep,#speeds,#btnReset,#btnSound,.keys{display:none!important}
+.spot{display:none!important}
+#photoCard,#announce{display:none!important}
+/* 赛时大屏不提供 CDP 载入（实时数据由服务端推送），Demo 用内置数据 */
+#btnImport,#overlay,#feedInput{display:none!important}
+/* 赛时总榜不展示奖牌预览 */
+.mleg{display:none!important}
+.sub{opacity:.75}
+</style>
+
+<script src="core.js"></script>
+<script>
+
+function boot(model) {
+  S = model; teams = model.teamList; PROBLEMS = model.problems || PROBLEMS;
+  computeFirstToSolve(); computeScoresAndSort();
+  totalPendingInitial = countPending(); revealedCount = 0;
+  for (const t of teams) t.finalized = false;
+  $("#cName").textContent = S.name;
+  const sub = $("#cSub");
+  if (sub) sub.innerHTML = "封榜中 · " + teams.length + " 队 / " + PROBLEMS.length + " 题";
+  const lgp = $("#cLogo");
+  lgp.onerror = () => { lgp.onerror = null; lgp.style.display = "none"; };
+  if (S.contestLogoUrl) { lgp.src = S.contestLogoUrl; lgp.style.display = ""; } else lgp.style.display = "none";
+  setBadge("frozen"); initHud(); resetHud();
+  const c = $("#cnt"); if (c) c.textContent = "0";
+  const ca = $("#cntAll"); if (ca) ca.textContent = totalPendingInitial;
+  render();
+  if (window.__sceneReset) window.__sceneReset();
+}
+
+function bindLoader() {
+  const ov = $("#overlay");
+  $("#btnImport").onclick = () => ov.classList.add("on");
+  $("#btnDemo").onclick = () => { ov.classList.remove("on"); loadBuiltin().catch((e) => toast("加载失败: " + e.message)); };
+  $("#btnPickDir").onclick = async () => {
+    try {
+      if (!window.showDirectoryPicker) { toast("当前浏览器不支持目录选择"); return; }
+      const root = await window.showDirectoryPicker({ mode: "read" });
+      ov.classList.remove("on"); toast("正在读取 CDP…");
+      await loadFromDirHandle(root);
+    } catch (e) { if (e && e.name !== "AbortError") toast("加载失败: " + e.message); }
+  };
+  $("#btnPickFeed").onclick = () => $("#feedInput").click();
+  $("#feedInput").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    ov.classList.remove("on");
+    try {
+      const text = await f.text();
+      const m = await loadSource({ kind: "none", async list() { return []; }, async readText() { return ""; }, async readBlob() { throw new Error("x"); } }, text);
+      m.problems = PROBLEMS; boot(m);
+    } catch (err) { toast("解析失败: " + err.message); }
+  };
+}
+
+/* 赛时大屏不绑定 CDP 载入 UI */
+
+</script>
+<script>
+
+/* ==========================================================================
+   赛时大屏场景（与滚榜完全分离）
+   ========================================================================== */
+(function () {
+  const css = document.createElement("style");
+  css.textContent = [
+    "#stage{flex:1 1 auto;position:relative;overflow:hidden}",
+    ".scene{position:absolute;inset:0;padding:0 1.2rem .4rem;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(1.8rem);transition:opacity .42s ease,transform .42s cubic-bezier(.22,1,.36,1)}",
+    ".scene.on{opacity:1;pointer-events:auto;transform:translateY(0)}",
+    ".pgrid{display:grid;gap:.8rem;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);flex:1 1 auto;height:100%;padding:.35rem 0 .2rem;overflow:hidden}",
+    ".pcard{position:relative;overflow:hidden;background:#14171d;border:1px solid #262b36;border-radius:.6rem;padding:1.1rem 1.2rem;display:flex;flex-direction:column;justify-content:space-between;gap:.55rem;min-height:0}",
+    ".pcard::after{content:attr(data-l);position:absolute;right:.4rem;bottom:-2.2rem;font-size:11rem;font-weight:900;line-height:1;color:rgba(255,255,255,.035);pointer-events:none;letter-spacing:-.04em}",
+    ".pcard .pc-top{display:flex;align-items:center;gap:.6rem}",
+    ".pcard .pc-letter{width:3.6rem;height:3.6rem;border-radius:.55rem;display:grid;place-items:center;font-weight:900;font-size:1.7rem;color:#0b0e14;flex:0 0 auto}",
+    ".pcard .pc-name{font-size:1.35rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".pcard .pc-nums{display:flex;gap:1.8rem;align-items:baseline;font-size:1.1rem;color:#94a3b8}",
+    ".pcard .pc-nums b{font-size:1.45rem;color:#e2e8f0;font-weight:900;margin-left:.28rem}",
+    ".pcard .pc-fts{display:flex;align-items:center;gap:.55rem;font-size:1rem;color:#7d8598;white-space:nowrap;overflow:hidden}",
+    ".pcard .pc-fts-block{display:inline-flex;align-items:center;justify-content:center;min-width:2.6rem;height:1.75rem;padding:0 .55rem;border-radius:.35rem;background:var(--c);color:#0b0e14;font-size:1.1rem;font-weight:900;box-shadow:0 0 .8rem -0.2rem var(--c)}",
+    ".pcard .pc-bar{display:flex;gap:.22rem;height:1.05rem}",
+    ".pcard .pc-seg{flex:1 1 0;min-width:0;border-radius:.16rem;background:#1f242e}",
+    ".pcard .pc-seg.on{background:var(--c);box-shadow:0 0 .5rem -0.1rem var(--c)}",
+    ".qwrap{display:flex;flex-direction:column;gap:.55rem;padding-top:.5rem;overflow:hidden}",
+    ".qrow{display:grid;grid-template-columns:3.6rem 6.5rem 2.9rem minmax(0,1fr) 11rem 9rem 4.5rem;gap:1.1rem;align-items:center;background:#14171d;border:1px solid #232833;border-radius:.55rem;padding:1rem 1.4rem;font-size:1.3rem;transition:opacity .4s ease,transform .4s cubic-bezier(.22,1,.36,1),background-color .3s ease,border-color .3s ease}",
+    ".qrow.entering{opacity:0;transform:translateY(2rem)}",
+    ".qrow.fade{opacity:0;transform:translateY(-1rem)}",
+    ".qrow .q-logo{width:2.9rem;height:2.9rem;border-radius:.35rem;background:#fff;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}",
+    ".qrow .q-logo img{width:100%;height:100%;object-fit:contain;display:block}",
+    ".qrow.pending{border-color:#3a2f10}",
+    ".qrow.focus{background:linear-gradient(90deg,#1b2740,#151b28 60%);border-color:#3b82f6;box-shadow:inset .35rem 0 0 #3b82f6,0 0 1.2rem rgba(59,130,246,.25)}",
+    ".qrow.judged{background:#182033}",
+    ".qrow.fade{opacity:0}",
+    ".qrow .q-time{color:#94a3b8;font-size:1.15rem;font-variant-numeric:tabular-nums}",
+    ".qrow .q-team{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.4rem}",
+    ".qrow .q-inst{color:#7d8598;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".qrow .q-prob{width:3.4rem;height:3.4rem;border-radius:.45rem;display:grid;place-items:center;font-weight:900;font-size:1.7rem;color:#0b0e14;background:var(--c);box-shadow:0 0 1rem -0.15rem var(--c)}",
+    ".qrow .q-verdict{display:flex;align-items:center;justify-content:center;height:2.6rem;border-radius:.4rem;font-weight:900;font-size:1.35rem;letter-spacing:.06em;color:#fff;background:#2a2f3a}",
+    ".qrow .q-verdict.v-ac{background:#1f9d3a}",
+    ".qrow .q-verdict.v-wa{background:#c82333}",
+    ".qrow .q-verdict.v-other{background:#b7791f}",
+    ".qrow .q-verdict.v-pend{background:#3d3210;color:#fde047;border:1px solid #facc15}",
+    ".qrow .q-age{color:#94a3b8;font-size:1.05rem;text-align:right;font-variant-numeric:tabular-nums}",
+    ".v-ac{color:#4ade80}.v-wa{color:#f87171}.v-other{color:#fbbf24}",
+    ".v-pend{color:#fbbf24;animation:qPulse 1.2s ease-in-out infinite}",
+    "@keyframes qPulse{50%{opacity:.35}}",
+    ".segwrap{display:flex;flex-direction:column;gap:.1rem;padding-top:.2rem;overflow-y:auto;scrollbar-width:none}",
+    ".segwrap::-webkit-scrollbar{display:none}",
+    ".seg-block{display:flex;flex-direction:column;gap:.2rem;padding-bottom:.5rem}",
+    ".seg-head{display:flex;align-items:baseline;gap:.8rem;margin:.25rem 0 .15rem;position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#0a0b0f 70%,rgba(10,11,15,0));padding:.25rem 0 .3rem}",
+    ".seg-title{font-size:1.15rem;font-weight:900;color:#94a3b8;transition:color .3s ease}",
+    ".seg-sub{font-size:.72rem;color:#64748b}",
+    ".seg-block.cur .seg-title{color:#fde047}",
+    ".seg-block.cur .seg-row{background:#1b2030;border-color:#2f3b52}",
+    ".seg-row{display:grid;grid-template-columns:3.4rem minmax(0,1fr) 4rem 4.6rem;gap:.9rem;align-items:center;background:#14171d;border:1px solid transparent;border-bottom:1px solid #232833;padding:.45rem .8rem;border-radius:.25rem}",
+    ".seg-row .s-rank{font-weight:900;font-size:1.3rem;text-align:center;color:#e2e8f0}",
+    ".seg-row{overflow:hidden}",
+    ".seg-row .s-team{display:flex;flex-direction:column;gap:.22rem;min-width:0;overflow:hidden}",
+    ".seg-row .s-team .pills{min-width:0;width:100%}",
+    ".seg-row .s-tline{display:flex;align-items:baseline;gap:.5rem;min-width:0}",
+    ".seg-row .s-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem}",
+    ".seg-row .s-school{font-size:.7rem;color:#7d8598;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".seg-row .s-solved{text-align:right;font-weight:900;color:#f1f5f9;font-size:1.2rem}",
+    ".seg-row .s-pen{text-align:right;color:#94a3b8;font-weight:700;font-size:.95rem}",
+    ".seg-row .pills .pill{height:1.35rem;font-size:.62rem}",
+    ".cdwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem}",
+    ".cd-label{font-size:.95rem;letter-spacing:.4em;color:#94a3b8;font-weight:700}",
+    ".cd-time{font-size:9rem;font-weight:900;line-height:1;color:#fde047;font-variant-numeric:tabular-nums}",
+    ".cd-sub{font-size:1rem;color:#8b93a5}",
+    ".scenebar{flex:0 0 auto;display:flex;align-items:center;gap:.35rem;padding:.35rem 1.2rem .1rem;font-size:.62rem;color:#8b93a5}",
+    ".scenebar button{border:1px solid #2d3140;background:#12141b;color:#94a3b8;padding:.18rem .5rem;border-radius:.25rem;cursor:pointer;font-size:.62rem}",
+    ".scenebar button.on{background:#1d4ed8;color:#fff;border-color:#3b82f6}",
+    ".scenebar .auto{margin-left:auto}"
+  ].join("\n");
+  document.head.appendChild(css);
+
+  const oldBoard = document.getElementById("board");
+  const stage = document.createElement("div");
+  stage.id = "stage";
+  oldBoard.parentNode.insertBefore(stage, oldBoard);
+  const mk = (id) => { const d = document.createElement("div"); d.className = "scene"; d.id = id; stage.appendChild(d); return d; };
+  const scScore = mk("sc-score"); scScore.appendChild(oldBoard);
+  const scProb = mk("sc-prob"), scQueue = mk("sc-queue"), scSeg = mk("sc-seg"), scCd = mk("sc-cd");
+
+  const bar = document.createElement("div");
+  bar.className = "scenebar";
+  bar.innerHTML = '<span>SCENE</span>' +
+    '<button data-sc="sc-score" class="on">Scoreboard</button>' +
+    '<button data-sc="sc-prob">Problem Summary</button>' +
+    '<button data-sc="sc-queue">Judging Queue</button>' +
+    '<button data-sc="sc-seg">Segmented</button>' +
+    '<button data-sc="sc-cd">Countdown</button>' +
+    '<span class="auto"><button id="btnRotate">⟳ 自动轮播 开</button></span>';
+  const headEl = document.querySelector(".head");
+  headEl.parentNode.insertBefore(bar, headEl);
+  scScore.insertBefore(headEl, oldBoard);   // 表头只属于总榜场景
+
+  let rotate = true, cur = "sc-score", timer = null, segIndex = 0, cdLeft = 20 * 60, qIndex = 0, qRows = [];
+  const DWELL = { "sc-score": 12000, "sc-prob": 9000, "sc-queue": 8000, "sc-seg": 14000, "sc-cd": 8000 };
+  const PAGE_MS = 10000;        // 每页停留 10 秒
+
+  /* 慢速平滑滚动（浏览器自带 smooth 太快） */
+  function slowScrollTo(box, to, dur) {
+    if (!box) return;
+    const from = box.scrollTop;
+    const dist = to - from;
+    if (Math.abs(dist) < 2) return;
+    cancelAnimationFrame(box.__raf || 0);
+    const t0 = performance.now();
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur);
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;   // easeInOutQuad
+      box.scrollTop = from + dist * e;
+      if (p < 1) box.__raf = requestAnimationFrame(step);
+    };
+    box.__raf = requestAnimationFrame(step);
+  }
+
+  /* 总榜分页：每 10s 慢滚到下一页，到底回第一页 */
+  function scorePageInfo() {
+    const box = document.getElementById("board");
+    if (!box) return null;
+    const rows = box.querySelectorAll(".row");
+    if (rows.length < 2) return null;
+    const pitch = rows[1].offsetTop - rows[0].offsetTop;
+    const perPage = Math.max(1, Math.floor(box.clientHeight / pitch));
+    const pages = Math.max(1, Math.ceil(rows.length / perPage));
+    return { box, pitch, perPage, pages };
+  }
+  let scorePage = 0;
+  function resetScorePage() { scorePage = 0; }
+  /* 显示第 scorePage 页；返回 true 表示已显示到最后一页 */
+  function showScorePage() {
+    const info = scorePageInfo();
+    if (!info) return true;
+    const { box, pitch, perPage, pages } = info;
+    if (scorePage >= pages) scorePage = 0;
+    const max = box.scrollHeight - box.clientHeight;
+    const top = Math.min(scorePage * perPage * pitch, max);
+    slowScrollTo(box, top, 3800);
+    return scorePage >= pages - 1;
+  }
+  function advanceScorePage() {
+    scorePage++;
+    return showScorePage();
+  }
+  const tname = (id) => { const t = (teams || []).find((x) => x.id === id); return t ? t.name : id; };
+  const tinst = (id) => { const t = (teams || []).find((x) => x.id === id); return t ? (t.school || "") : ""; };
+  const plabel = (id) => { const p = (PROBLEMS || []).find((x) => x.id === id); return p ? p.label : id; };
+  const pcolor = (id) => { const p = (PROBLEMS || []).find((x) => x.id === id); return p ? p.color : "#666"; };
+  const fmtT = (s) => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), h = Math.floor(m / 60); return (h ? h + ":" + String(m % 60).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0"); };
+
+  function renderProblems() {
+    const list = PROBLEMS || [], subs = (S || {}).subs || [], nT = (teams || []).length || 1;
+    scProb.innerHTML = '<div class="pgrid">' + list.map((p) => {
+      const all = subs.filter((s) => s.problemId === p.id);
+      const teamAc = new Map();
+      for (const s of all) if (s.solved && (!teamAc.has(s.teamId) || s.time < teamAc.get(s.teamId))) teamAc.set(s.teamId, s.time);
+      let first = null;
+      for (const e of teamAc) if (!first || e[1] < first.time) first = { tid: e[0], time: e[1] };
+      const rate = Math.round(teamAc.size / nT * 100);
+      return '<div class="pcard" data-l="' + p.label + '"><div class="pc-top"><span class="pc-letter" style="background:' + p.color + '">' + p.label + '</span>' +
+        '<span class="pc-name">' + (p.name || ("Problem " + p.label)) + '</span></div>' +
+        '<div class="pc-nums"><span>通过 <b>' + teamAc.size + '</b></span><span>提交 <b>' + all.length + '</b></span></div>' +
+        '<div class="pc-bar">' + Array.from({ length: 10 }, (_, i) =>
+          '<i class="pc-seg' + (i < Math.max(teamAc.size ? 1 : 0, Math.round(rate / 10)) ? " on" : "") + '" style="--c:' + p.color + '"></i>').join("") + '</div>' +
+        '<div class="pc-fts">' +
+          (first
+            ? '<span class="pc-fts-label">首 A</span><span class="pc-fts-block" style="--c:' + p.color + '">' + Math.floor(first.time / 60) + '</span>'
+            : '<span class="pc-fts-label">尚无通过</span>') +
+        '</div></div>';
+    }).join("") + '</div>';
+  }
+
+  const tlogo = (id) => { const t = (teams || []).find((x) => x.id === id); return t && t.logoUrl ? t.logoUrl : ""; };
+  function qRowHtml(s) {
+    const lg = tlogo(s.teamId);
+    return '<span class="q-prob" style="--c:' + pcolor(s.problemId) + '">' + plabel(s.problemId) + '</span>' +
+      '<span class="q-time">' + fmtT(s.time) + '</span>' +
+      (lg ? '<span class="q-logo"><img src="' + lg + '" alt="" onerror="imgFallback(this)"></span>'
+         : '<span class="q-logo"><img src="' + window.FALLBACK_AVATAR + '" alt=""></span>') +
+      '<span class="q-team">' + tname(s.teamId) + '</span>' +
+      '<span class="q-inst">' + tinst(s.teamId) + '</span>' +
+      '<span class="q-verdict v-pend">PENDING</span>' +
+      '<span class="q-age">0s</span>';
+  }
+
+  /* 官方 JudgingQueue 语义：只放 PENDING、按提交时间升序、等待时长 = 比赛时钟 − 提交时间 */
+  const JUDGE_TICK = 40;       // 每次心跳推进 40 秒比赛时间（让队列有合理长度）
+  const QUEUE_LIMIT = 10;      // 官方 limit 默认 10
+  let qClock = 0;
+
+  const fmtAge = (s) => {
+    s = Math.max(0, Math.round(s));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    return h ? h + "h " + String(m).padStart(2, "0") + "m" : m ? m + "m " + String(ss).padStart(2, "0") + "s" : ss + "s";
+  };
+
+  function renderQueue() {
+    const subs = (S || {}).subs || [];
+    scQueue.innerHTML = '<div class="qwrap" id="qList"></div>';
+    qRows = [];
+    qIndex = Math.max(0, subs.length - 60);
+    qClock = subs[qIndex] ? subs[qIndex].time - JUDGE_TICK : 0;
+    tickQueue();               // 立刻铺一批
+  }
+  function pushQueueRow(s) {
+    const list = scQueue.querySelector("#qList");
+    if (!list) return;
+    const el = document.createElement("div");
+    el.className = "qrow pending entering";
+    el.innerHTML = qRowHtml(s);
+    list.appendChild(el);   // 最上方=正在判，后来的排在下面等
+    // 从下方升入队尾：强制重排后撤掉 entering，CSS 过渡接管
+    void el.offsetHeight;
+    el.classList.remove("entering");
+    setTimeout(() => el.classList.remove("entering"), 60);   // 兜底
+    qRows.push({ el, sub: s, state: "pending" });
+    // 容量按容器实际高度算，保证一行都不溢出
+    const h = list.clientHeight, rh = el.offsetHeight;
+    let cap = 8;
+    if (h && rh) {
+      const gap = parseFloat(getComputedStyle(list).rowGap || "8.8") || 8.8;
+      cap = Math.max(1, Math.floor((h + gap) / (rh + gap)));
+    }
+    while (qRows.length > cap) { const old = qRows.shift(); old.el.remove(); }
+  }
+  function tickQueue() {
+    if (!scQueue.querySelector("#qList")) return;
+    const subs = (S || {}).subs || [];
+
+    // ① 推进比赛时钟，把到点的提交按时间顺序入队（队尾）
+    qClock += JUDGE_TICK;
+    while (qIndex < subs.length && subs[qIndex].time <= qClock) {
+      pushQueueRow(subs[qIndex++]);
+      if (qRows.filter((r) => r.state === "pending").length >= QUEUE_LIMIT) break;
+    }
+    if (qIndex >= subs.length && !qRows.some((r) => r.state === "pending")) {
+      qIndex = Math.max(0, subs.length - 60);
+      qClock = subs[qIndex] ? subs[qIndex].time - JUDGE_TICK : 0;
+    }
+
+    // ② 判定队首（最早进队的那条）；队列积压时一次判两条，保持等待时长合理
+    const backlog = qRows.filter((r) => r.state === "pending").length;
+    for (let n = 0; n < (backlog >= 6 ? 2 : 1); n++) judgeHead();
+
+    // ③ 等待时长 = 比赛时钟 − 提交时间（官方 waitSeconds）
+    for (const r of qRows) {
+      if (r.state !== "pending") continue;
+      const a = r.el.querySelector(".q-age");
+      if (a) a.textContent = fmtAge(qClock - r.sub.time);
+    }
+    markFocus();
+  }
+
+  function judgeHead() {
+    const pend = qRows.find((r) => r.state === "pending");
+    if (!pend) return;
+    pend.state = "judged";
+    pend.el.classList.remove("pending");
+    pend.el.classList.add("judged");
+    const v = pend.el.querySelector(".q-verdict");
+    v.className = "q-verdict " + (pend.sub.solved ? "v-ac" : ["WA", "RE", "TLE", "MLE", "OLE"].includes(pend.sub.verdict) ? "v-wa" : "v-other");
+    v.textContent = pend.sub.verdict || "-";
+    // 官方：AC 停 15s / 其它 5s；这里按要求统一 2s
+    setTimeout(() => {
+      pend.el.classList.add("fade");
+      setTimeout(() => { pend.el.remove(); qRows = qRows.filter((x) => x !== pend); }, 380);
+    }, 2000);
+  }
+
+  /* 焦点：正在判（队首 pending）的那一条 */
+  function markFocus() {
+    const first = qRows.find((r) => r.state === "pending");
+    for (const r of qRows) r.el.classList.toggle("focus", r === first);
+  }
+
+  function renderSegment() {
+    const groups = new Map();
+    for (const t of (teams || [])) { if (!groups.has(t.solved)) groups.set(t.solved, []); groups.get(t.solved).push(t); }
+    const keys = [...groups.keys()].sort((a, b) => b - a);
+    let html = '<div class="segwrap" id="segScroll">';
+    for (const k of keys) {
+      const list = groups.get(k) || [];
+      html += '<div class="seg-block" data-k="' + k + '"><div class="seg-head"><span class="seg-title">' + k + ' 题</span>' +
+        '<span class="seg-sub">' + list.length + ' 支队伍</span></div>' +
+        list.map((t) =>
+          '<div class="seg-row"><span class="s-rank">' + t.rank + '</span>' +
+          '<div class="s-team"><div class="s-tline"><span class="s-name">' + t.name + '</span>' +
+          '<span class="s-school">' + (t.school || "") + '</span></div>' +
+          '<div class="pills" style="grid-template-columns:repeat(' + PROBLEMS.length + ',minmax(0,1fr))">' +
+          PROBLEMS.map((p) => pillHtml(t, p.id)).join("") + '</div></div>' +
+          '<span class="s-solved">' + t.solved + '</span><span class="s-pen">' + t.penalty + '</span></div>').join("") + '</div>';
+    }
+    scSeg.innerHTML = html + '</div>';
+    segIndex = 0; markSeg();
+  }
+  function markSeg() {
+    scSeg.querySelectorAll(".seg-block").forEach((b, i) => b.classList.toggle("cur", i === segIndex));
+  }
+  function tickSeg() {
+    const box = scSeg.querySelector(".segwrap");
+    if (!box) return;
+    const blocks = [...box.querySelectorAll(".seg-block")];
+    if (!blocks.length) return;
+    segIndex = (segIndex + 1) % blocks.length;
+    slowScrollTo(box, Math.max(0, blocks[segIndex].offsetTop - box.offsetTop - 4), 3800);
+    markSeg();
+  }
+
+  function renderCountdown() {
+    const m = Math.floor(cdLeft / 60), s = cdLeft % 60;
+    scCd.innerHTML = '<div class="cdwrap"><div class="cd-label">CONTEST FROZEN</div>' +
+      '<div class="cd-time">' + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") + '</div>' +
+      '<div class="cd-sub">封榜中 · 仅播放分段排行榜</div></div>';
+  }
+
+  function show(sc, silent) {
+    cur = sc;
+    for (const el of stage.children) el.classList.toggle("on", el.id === sc);
+    for (const b of bar.querySelectorAll("button[data-sc]")) b.classList.toggle("on", b.dataset.sc === sc);
+    if (sc === "sc-score") { resetScorePage(); const bd = document.getElementById("board"); if (bd) bd.scrollTop = 0; }
+    if (sc === "sc-prob") renderProblems();
+    if (sc === "sc-queue") renderQueue();
+    if (sc === "sc-seg") renderSegment();
+    if (sc === "sc-cd") renderCountdown();
+    if (!silent) requestAnimationFrame(resetTimer);   // 等布局完成再算分页数
+  }
+  /* 分段榜：是否已经到最后一段 */
+  function segAtEnd() {
+    const box = scSeg.querySelector(".segwrap");
+    if (!box) return true;
+    const blocks = box.querySelectorAll(".seg-block");
+    return segIndex >= blocks.length - 1;
+  }
+
+  /*  场景计时：
+      总榜 / 分段榜——每 PAGE_MS 前进一页/一段，播完最后一页才切下一个场景
+      其它场景——按 DWELL 停留后切换                                            */
+  function resetTimer() {
+    clearTimeout(timer);
+    if (!rotate) return;
+    const pool = window.__frozen ? ["sc-cd", "sc-seg"] : ["sc-score", "sc-prob", "sc-queue", "sc-seg", "sc-cd"];
+    const nextScene = () => { const i = pool.indexOf(cur); show(pool[(i + 1) % pool.length]); };
+
+    if (cur === "sc-score") {
+      timer = setTimeout(() => {
+        if (cur !== "sc-score") return;
+        const last = advanceScorePage();   // 慢滚到下一页；最后一页返回 true
+        if (last) return nextScene();      // 播完所有页才切场景
+        resetTimer();                       // 下一页再停 PAGE_MS
+      }, PAGE_MS);
+      return;
+    }
+    if (cur === "sc-seg") {
+      timer = setTimeout(() => {
+        if (cur !== "sc-seg") return;
+        if (segAtEnd()) return nextScene();
+        tickSeg();                   // 慢滚到下一段
+        resetTimer();
+      }, PAGE_MS);
+      return;
+    }
+    timer = setTimeout(nextScene, DWELL[cur] || 9000);
+  }
+
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sc]");
+    if (b) { rotate = false; document.getElementById("btnRotate").textContent = "⟳ 自动轮播 关"; show(b.dataset.sc); return; }
+    if (e.target.id === "btnRotate") {
+      rotate = !rotate;
+      e.target.textContent = rotate ? "⟳ 自动轮播 开" : "⟳ 自动轮播 关";
+      if (rotate) resetTimer();
+    }
+  });
+
+  /* 翻页由 resetTimer 串行驱动，这里不再单独起定时器 */
+  setInterval(() => { if (cur === "sc-queue") tickQueue(); }, 950);
+  setInterval(() => { if (cdLeft > 0) { cdLeft--; if (cur === "sc-cd") renderCountdown(); } }, 1000);
+
+  window.__sceneReset = function () {
+    window.__frozen = false;
+    segIndex = 0; cdLeft = 20 * 60; rotate = true;
+    const rb = document.getElementById("btnRotate"); if (rb) rb.textContent = "⟳ 自动轮播 开";
+    show("sc-score", true); resetTimer();
+  };
+  show("sc-score", true);
+  resetTimer();
+})();
+
+</script>
+<script>loadBuiltin().catch(function(e){console.error(e);});</script>
+</body>
+</html>

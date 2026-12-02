@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ICPC Resolver — Broadcast Demo</title>
+<style>
+:root{--bg:#050507;--row1:#121317;--row2:#191b20;--bd:#262932;--ac:#1f9d3a;--acbd:#34d058;--fts:#0f7631;--wa:#c82333;--wabd:#f87171;--pend:#2563eb;--pendbd:#93c5fd}
+*{box-sizing:border-box}
+html{font-size:min(1.02vw,1.8vh);height:100%;overflow:hidden}
+body{margin:0;height:100vh;overflow:hidden;background:var(--bg);
+  background-image:radial-gradient(ellipse 75% 32% at 50% -6%,rgba(37,99,235,.14),transparent 68%);
+  color:#f8fafc;display:flex;flex-direction:column;
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.mono{font-variant-numeric:tabular-nums}
+.bar{display:flex;align-items:center;gap:.9rem;padding:.7rem 1.2rem;flex:0 0 auto;
+  background:linear-gradient(180deg,#0d0e12,#07080a);border-bottom:1px solid #22252e}
+.clogo{width:2.2rem;height:2.2rem;border-radius:.4rem;object-fit:contain;background:#111;flex:0 0 auto}
+.title-wrap{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.h1{font-size:1.12rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:.7rem;color:#8b93a5;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .5rem;border-radius:.25rem;font-size:.62rem;font-weight:800;letter-spacing:.08em}
+.badge.frozen{background:rgba(245,158,11,.2);color:#fcd34d;border:1px solid rgba(251,191,36,.4)}
+.badge.resolving{background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(96,165,250,.45)}
+.badge.final{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(52,211,153,.45)}
+.badge.mode{background:rgba(168,85,247,.18);color:#d8b4fe;border:1px solid rgba(168,85,247,.45)}
+.dot{width:.4rem;height:.4rem;border-radius:50%}
+.dot.amber{background:#fbbf24;animation:pulse 1.6s infinite}
+.dot.blue{background:#60a5fa;animation:ping 1.4s infinite}
+.dot.green{background:#34d399}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(96,165,250,.6)}100%{box-shadow:0 0 0 .5rem rgba(96,165,250,0)}}
+.spacer{flex:1}
+.ctrl{display:flex;align-items:center;gap:.4rem}
+.btn{border:1px solid #2d3140;background:#171922;color:#cbd5e1;padding:.32rem .6rem;border-radius:.32rem;
+  font-size:.72rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;transition:.15s}
+.btn:hover{background:#222634;color:#fff}
+.btn.primary{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#3b82f6;color:#fff}
+.btn.ghost{background:transparent}
+.speeds{display:flex;border:1px solid #2d3140;border-radius:.32rem;overflow:hidden}
+.speeds button{border:0;background:#12141b;color:#94a3b8;padding:.32rem .5rem;font-size:.7rem;font-weight:700;cursor:pointer}
+.speeds button.on{background:#1d4ed8;color:#fff}
+.spot{flex:0 0 auto;margin:.55rem 1.2rem 0;padding:.5rem .8rem;display:flex;align-items:center;gap:.8rem;
+  border:1px solid #232838;border-radius:.5rem;background:linear-gradient(90deg,rgba(37,99,235,.1),rgba(15,23,42,.2))}
+.spot-icon{width:2rem;height:2rem;border-radius:.4rem;background:rgba(37,99,235,.18);border:1px solid rgba(59,130,246,.35);display:grid;place-items:center;font-size:.9rem;flex:0 0 auto}
+.spot-txt{display:flex;flex-direction:column;gap:.1rem;min-width:0;flex:1}
+.spot-title{font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-desc{font-size:.68rem;color:#8b93a5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud{display:flex;flex-direction:column;gap:.22rem;align-items:flex-end;flex:0 0 auto}
+.hud-label{font-size:.58rem;color:#8b93a5}
+.hud-bar{display:flex;gap:.1rem}
+.tc-seg{width:.52rem;height:.34rem;border-radius:.05rem;background:#262b36}
+.tc-seg.pass{background:#22c55e}
+.tc-seg.fail{background:#ef4444}
+.tc-seg.run{background:#fbbf24;animation:pulse .5s infinite}
+.legend{display:flex;gap:.3rem;align-items:center;font-size:.58rem;color:#8b93a5;flex:0 0 auto}
+.legend i{display:inline-block;width:.42rem;height:.42rem;border-radius:50%;margin-right:.16rem}
+.head{flex:0 0 auto;display:grid;grid-template-columns:3.4rem 3rem minmax(0,1fr) 4.2rem 4.6rem;
+  align-items:center;gap:.5rem;padding:.45rem 2rem .45rem 1.9rem;font-size:.6rem;font-weight:800;letter-spacing:.12em;color:#7d8598}
+.head .r{text-align:right}
+.head-team{display:flex;flex-direction:column;gap:.3rem;justify-content:flex-end;min-width:0}
+.head-pills{gap:.5rem;font-size:.72rem;font-weight:800;color:#8b93a5;letter-spacing:.04em}
+.head-pills span{text-align:center}
+.head .c{text-align:center}
+.board{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 1.2rem .4rem;scrollbar-width:none}
+.board::-webkit-scrollbar{display:none}
+.row{position:relative;display:grid;grid-template-columns:3.4rem 3rem minmax(0,1fr) 4.2rem 4.6rem;
+  align-items:center;gap:.5rem;padding:.38rem .8rem .42rem .7rem;margin-bottom:.16rem;
+  background:var(--row1);border-bottom:1px solid var(--bd);border-radius:.15rem;
+  transition:background-color .22s,box-shadow .22s;will-change:transform}
+.row:nth-child(even){background:var(--row2)}
+.row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.3rem;background:transparent;border-radius:.15rem 0 0 .15rem}
+.row.gold::before{background:linear-gradient(180deg,#fde047,#eab308 60%,#a16207);box-shadow:0 0 .7rem rgba(250,204,21,.55)}
+.row.silver::before{background:linear-gradient(180deg,#f8fafc,#cbd5e1 60%,#64748b)}
+.row.bronze::before{background:linear-gradient(180deg,#fdba74,#d97706 60%,#92400e)}
+.row.cutoff{border-bottom:2px solid rgba(255,255,255,.16)}
+.col-rank{font-size:1.5rem;font-weight:900;text-align:center;line-height:1;color:#cbd5e1;transition:color .4s ease,text-shadow .4s ease}
+/* 确认排名后按获奖类型给序号染色 */
+.rank-pending{color:#64748b}
+.rank-gold{color:#fde047;text-shadow:0 0 .7rem rgba(250,204,21,.6)}
+.rank-silver{color:#e2e8f0;text-shadow:0 0 .6rem rgba(226,232,240,.45)}
+.rank-bronze{color:#fdba74;text-shadow:0 0 .6rem rgba(251,146,60,.5)}
+.logo-box{width:2.5rem;height:2.5rem;border-radius:.3rem;background:#fff;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
+.logo-box.blank{background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.2)}
+.logo-box img{width:100%;height:100%;object-fit:contain;display:block}
+.col-team{min-width:0;display:flex;flex-direction:column;gap:.16rem}
+.team-line{display:flex;align-items:baseline;gap:.4rem;min-width:0}
+.tname{font-size:.84rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tschool{font-size:.64rem;color:#7d8598;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.delta{font-size:.62rem;font-weight:800;padding:.04rem .28rem;border-radius:.2rem;background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)}
+.mtag{font-size:.54rem;font-weight:800;padding:.04rem .26rem;border-radius:.18rem;letter-spacing:.07em}
+.mtag.gold{background:rgba(250,204,21,.2);color:#fde047;border:1px solid rgba(250,204,21,.5)}
+.mtag.silver{background:rgba(203,213,225,.15);color:#e2e8f0;border:1px solid rgba(203,213,225,.4)}
+.mtag.bronze{background:rgba(217,119,6,.25);color:#fdba74;border:1px solid rgba(217,119,6,.5)}
+.mtag.champ{background:rgba(250,204,21,.25);color:#fef08a;border:1px solid rgba(250,204,21,.7)}
+.tick{margin-left:auto;color:#34d399;font-weight:900;font-size:.8rem}
+.pills{display:grid;gap:.5rem}
+.pill{height:1.72rem;border-radius:.25rem;display:flex;align-items:center;justify-content:center;gap:.25rem;
+  font-size:.7rem;font-weight:800;line-height:1;overflow:hidden;white-space:nowrap;border:1px solid transparent;position:relative;
+  transition:background-color .45s ease,border-color .45s ease,color .45s ease,box-shadow .45s ease}
+.pill.none{background:#14161c;border-color:#2b303c;color:#5b6373}
+.pill.fts{background:rgba(34,197,94,.2);border-color:#4ade80;color:#c7f9d8}
+.pill.ac{background:var(--ac);border-color:var(--acbd);color:#eaffef}
+.pill.pend{background:var(--pend);border-color:var(--pendbd);color:#eaf2ff}
+.pill.pend.locked{outline:3px solid #fff;outline-offset:2px;animation:lockPulse .9s ease-in-out infinite;
+  box-shadow:0 0 1.4rem rgba(255,255,255,.7)!important}
+@keyframes lockPulse{0%,100%{outline-color:#fff;outline-width:3px}50%{outline-color:rgba(255,255,255,.3);outline-width:2px}}
+.pill.wa{background:var(--wa);border-color:var(--wabd);color:#ffe8e8}
+.pill .star{font-size:.58rem;color:#fef08a}
+/* 揭晓：从封榜蓝色平滑过渡到 AC 绿 / WA 红（无缩放） */
+.pill.morph-from{background:var(--pend)!important;border-color:var(--pendbd)!important;color:#eaf2ff!important;box-shadow:none!important}
+.pill.anim-cases{padding:0!important;gap:0!important}
+.cases{position:absolute;inset:.18rem;display:flex;gap:.1rem;align-items:stretch}
+.case{flex:1 1 0;min-width:0;border-radius:.06rem;background:#1e3a8a;transition:background .07s}
+.case.ok{background:#22c55e}
+.case.bad{background:#ef4444}
+.case.cur{background:#93c5fd}
+.col-solved{text-align:right;padding-right:.35rem;font-size:1.5rem;font-weight:900;line-height:1;color:#f1f5f9}
+.col-solved{transition:color .45s ease}
+.col-pen{text-align:right;padding-right:.35rem;font-size:1rem;font-weight:800;line-height:1;color:#cbd5e1}
+/* 焦点锁定：正在解封的那一行 */
+.row.locked{background:linear-gradient(90deg,#1d4ed8,#1e40af 52%,#172554)!important;
+  border-top:2px solid #93c5fd;border-bottom:2px solid #93c5fd;
+  box-shadow:0 12px 34px rgba(29,78,216,.55),inset 0 0 0 2px rgba(147,197,253,.45)!important;
+  z-index:25}
+.row.locked::before{background:#93c5fd!important;box-shadow:0 0 1rem #93c5fd}
+.row.locked .col-rank{color:#dbeafe!important;text-shadow:0 0 1rem rgba(191,219,254,.9)}
+.row.focused{background:linear-gradient(90deg,#1d4ed8,#1e40af 52%,#172554)!important;border-top:1px solid rgba(147,197,253,.65);border-bottom:1px solid rgba(147,197,253,.65);box-shadow:0 10px 30px rgba(29,78,216,.5);z-index:20}
+.row.focused::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(191,219,254,.13) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 2.6s cubic-bezier(.22,1,.36,1) infinite;pointer-events:none}
+@keyframes sweep{0%{transform:translateX(-100%)}55%,100%{transform:translateX(120%)}}
+.row.climbing{background:linear-gradient(90deg,#15803d,#166534 55%,#052e16)!important;border-top:1px solid rgba(134,239,172,.8);border-bottom:1px solid rgba(134,239,172,.8);box-shadow:0 18px 40px -4px rgba(16,185,129,.55);z-index:30}
+.row.champion{background:linear-gradient(90deg,#422006,#271a07 50%,#171717)!important;border-top:1px solid rgba(250,204,21,.75);border-bottom:1px solid rgba(250,204,21,.75)}
+.foot{flex:0 0 auto;display:flex;align-items:center;gap:1rem;padding:.5rem 1.2rem;border-top:1px solid #1c1f28;background:#0a0b0f;font-size:.62rem;color:#8b93a5}
+.mleg{display:flex;gap:.9rem}
+.mleg span{display:flex;align-items:center;gap:.3rem}
+.mleg i{width:.5rem;height:.5rem;border-radius:.1rem;display:inline-block}
+.keys{margin-left:auto;display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end}
+.key{border:1px solid #2d3140;border-radius:.2rem;padding:.05rem .3rem;font-size:.58rem;color:#94a3b8;background:#12141b}
+.overlay{position:fixed;inset:0;background:rgba(3,4,8,.88);backdrop-filter:blur(6px);display:none;place-items:center;z-index:99}
+.overlay.on{display:grid}
+.drop{border:2px dashed #3b82f6;border-radius:.8rem;padding:2.4rem 3rem;text-align:center;background:rgba(29,78,216,.08);max-width:52rem}
+.drop h2{margin:.2rem 0 .4rem;font-size:1.15rem}
+.drop p{margin:.22rem 0;color:#94a3b8;font-size:.74rem;line-height:1.6}
+.drop code{background:#0b1220;border:1px solid #1e293b;border-radius:.2rem;padding:0 .22rem;color:#93c5fd;font-size:.7rem}
+.drop .row2{display:flex;gap:.6rem;justify-content:center;margin-top:1rem;flex-wrap:wrap}
+/* 全屏定名次：合照铺满背景，左下角校徽 + 学校·队名 / 一血 / 奖牌 / 解题数 */
+.announce{position:fixed;inset:0;z-index:90;display:block;background:#05070c;
+  opacity:0;pointer-events:none;transition:opacity .45s ease}
+.announce.on{opacity:1}
+.announce .an-bg{position:absolute;inset:0;overflow:hidden;background:#05070c}
+.announce .an-photo{width:100%;height:100%;object-fit:cover;display:block}
+.announce .an-photo.lowres{filter:blur(26px) brightness(.6);transform:scale(1.14)}   /* 低分辨率头像当背景时虚化 */
+.announce .an-shade{position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.84) 24%,rgba(0,0,0,.45) 52%,rgba(0,0,0,.12) 78%,rgba(0,0,0,.02) 100%)}
+.announce .an-bottom{position:absolute;left:4.2rem;right:4.2rem;bottom:3.4rem;
+  display:flex;align-items:center;gap:2.6rem}
+.announce .an-logo{width:7.4rem;height:7.4rem;border-radius:50%;background:#fff;display:grid;place-items:center;
+  overflow:hidden;flex:0 0 auto;border:2px solid rgba(255,255,255,.75);box-shadow:0 1rem 2.6rem rgba(0,0,0,.65)}
+.announce .an-logo.blank{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35)}
+.announce .an-logo img{width:100%;height:100%;object-fit:contain;display:block}
+.announce .an-text{display:flex;flex-direction:column;gap:.5rem;min-width:0;
+  text-shadow:0 .18rem 1rem rgba(0,0,0,.9)}
+.announce .an-teamline{display:flex;align-items:baseline;gap:.9rem;font-size:2.9rem;font-weight:900;color:#fff;
+  line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce .an-rank{font-size:2.9rem;font-weight:900;line-height:1;flex:0 0 auto;color:#f1f5f9}
+.announce .an-rank.gold{color:#fde047;text-shadow:0 0 1rem rgba(250,204,21,.5)}
+.announce .an-rank.silver{color:#e2e8f0;text-shadow:0 0 .9rem rgba(226,232,240,.4)}
+.announce .an-rank.bronze{color:#fdba74;text-shadow:0 0 .9rem rgba(251,146,60,.45)}
+.announce .an-members{font-size:1.15rem;font-weight:600;color:#cbd5e1;line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce .an-cites{display:flex;flex-direction:column;gap:.2rem}
+.announce .an-cite{font-size:1.45rem;font-weight:600;color:#f1f5f9;line-height:1.35}
+.announce .an-awardline{font-size:1.6rem;font-weight:900;letter-spacing:.02em;line-height:1.3}
+.announce .an-awardline.medal-gold{color:#fde047}
+.announce .an-awardline.medal-silver{color:#e2e8f0}
+.announce .an-awardline.medal-bronze{color:#fdba74}
+.announce .an-awardline.medal-none{color:#cbd5e1}
+.announce .an-solved{font-size:1.45rem;font-weight:700;color:#e2e8f0;line-height:1.35}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%) translateY(2rem);opacity:0;transition:.3s;
+  background:#111827;border:1px solid #374151;color:#e5e7eb;padding:.5rem .9rem;border-radius:.4rem;font-size:.72rem;z-index:100;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<!-- 顶部 -->
+<header class="bar">
+  <img class="clogo" id="cLogo" alt="" style="display:none" />
+  <div class="title-wrap">
+    <div class="h1" id="cName">ICPC Contest</div>
+    <div class="sub" id="cSub">操作 <b class="mono" id="opCnt">0 / 0</b> · 已解封 <b class="mono" id="cnt">0</b> / <b class="mono" id="cntAll">0</b></div>
+  </div>
+  <span class="badge frozen" id="badge"><i class="dot amber"></i><span id="badgeTxt">FROZEN</span></span>
+  <span class="badge mode" id="modeTag" style="display:none">单人赛</span>
+  <div class="spacer"></div>
+  <div class="ctrl">
+    <button class="btn primary" id="btnAuto">▶ 自动滚榜</button>
+    <button class="btn" id="btnStep">⏭ 单步</button>
+    <div class="speeds" id="speeds">
+      <button data-s="0.6">0.6x</button><button data-s="1" class="on">1x</button>
+      <button data-s="2">2x</button><button data-s="4">4x</button>
+    </div>
+    <button class="btn" id="btnSound">🔇</button>
+    <button class="btn" id="btnImport">📂 加载 CDP</button>
+    <button class="btn" id="btnReset">↺ 重置</button>
+  </div>
+</header>
+
+<!-- 聚光灯 + HUD -->
+<div class="spot">
+  <div class="spot-icon" id="spotIcon">🏁</div>
+  <img id="spotThumb" alt="" style="display:none;width:2.2rem;height:2.2rem;border-radius:.35rem;object-fit:cover;background:#1b2433;flex:0 0 auto" />
+  <div class="spot-txt">
+    <div class="spot-title" id="spotTitle">准备就绪 · 点击【自动滚榜】或按空格键开始</div>
+    <div class="spot-desc" id="spotDesc">空格第 1 次【锁定】待解封题目，第 2 次【揭晓】结果</div>
+  </div>
+  <div class="hud">
+    <div class="hud-label">测试点评测进度</div>
+    <div class="hud-bar" id="hudBar"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="head">
+  <div class="c">Rank</div>
+  <div class="c">Inst</div>
+  <div class="head-team"><span>Team &amp; Problems</span><div class="pills head-pills" id="probHead"></div></div>
+  <div class="r">Solved</div>
+  <div class="r">Penalty</div>
+</div>
+
+<div class="board" id="board"></div>
+
+<footer class="foot">
+  <div class="mleg" id="mleg"></div>
+  <div class="keys">
+    <span class="key">Space 锁定/揭晓</span><span class="key">P 自动/暂停</span>
+    <span class="key">M 音效</span><span class="key">R 重置</span>
+  </div>
+</footer>
+
+<!-- 导入面板 -->
+<div class="overlay" id="overlay">
+  <div class="drop">
+    <h2>加载 CDP（CCS Contest Data Package）</h2>
+    <p>需要包含 <code>event-feed.ndjson</code> 以及 <code>teams/</code>、<code>organizations/</code>、<code>contest/</code> 目录</p>
+    <p>队徽/头像读取规则：<code>组织徽标 → teams/&lt;id&gt;/photo.(png|jpg|webp)</code> 或 <code>photo.url</code></p>
+    <div class="row2">
+      <button class="btn primary" id="btnPickDir">📁 选择 CDP 文件夹</button>
+      <button class="btn" id="btnPickFeed">选择 event-feed.ndjson</button>
+      <button class="btn" id="btnDemo">加载内置示例（虚构数据）</button>
+    </div>
+    <p style="margin-top:.9rem;color:#64748b">也可以把整个 CDP 文件夹直接拖进窗口</p>
+  </div>
+</div>
+<input type="file" id="feedInput" accept=".ndjson,.json,application/x-ndjson" hidden />
+<div class="announce" id="announce">
+  <div class="an-bg"><img class="an-photo" id="anPhoto" alt="" /></div>
+  <div class="an-shade"></div>
+  <div class="an-bottom">
+    <div class="an-logo" id="anLogoWrap"><img id="anLogo" alt="" /></div>
+    <div class="an-text">
+      <div class="an-teamline"><span class="an-rank" id="anRank"></span><span id="anTeamLine"></span></div>
+      <div class="an-members" id="anMembers"></div>
+      <div class="an-cites" id="anCites"></div>
+      <div class="an-awardline" id="anAwardLine"></div>
+      <div class="an-solved" id="anSolvedLine"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="core.js"></script>
+<script>
+/* ==========================================================================
+   解榜
+   ========================================================================== */
+async function animateCell(team, pid) {
+  const cellData = team.probs[pid];
+  const outcome = cellData.outcome || { verdict: "ac" };
+  const isAc = outcome.verdict === "ac";
+  const row = board.querySelector('.row[data-team-id="' + team.id + '"]');
+  const el = row && row.querySelector('.pill[data-prob="' + pid + '"]');
+  const HUD_N = 20, CELL_N = 10;
+  if (el) {
+    el.className = "pill pend anim-cases";
+    el.style.boxShadow = "none";
+    el.innerHTML = '<div class="cases">' + new Array(CELL_N).fill('<i class="case"></i>').join("") + "</div>";
+  }
+  const cases = el ? [...el.querySelectorAll(".case")] : [];
+  const hudFail = isAc ? -1 : Math.round(HUD_N * 0.55);
+  for (let i = 0; i < HUD_N; i++) {
+    if (i === hudFail) { hudPaint(HUD_N, i, -1, i); tone(170, 0.18, "square", 0.07); break; }
+    hudPaint(HUD_N, i + 1, i + 1, -1);
+    const ci = Math.min(CELL_N - 1, Math.floor((i + 1) / HUD_N * CELL_N));
+    if (cases[ci]) cases[ci].className = "case ok";
+    if (i % 4 === 3) tone(600 + i * 18, 0.03, "sine", 0.03);
+    await sleep(42);
+  }
+  if (isAc) { hudPaint(HUD_N, HUD_N, -1, -1); cases.forEach((c) => (c.className = "case ok")); }
+  else if (cases[Math.round(CELL_N * 0.5)]) cases[Math.round(CELL_N * 0.5)].className = "case bad";
+  await sleep(160);
+  resetHud();
+}
+
+/* ── 奖项配置（后续由控制台注入 / 可在控制台里改） ────────────────
+   格式：{ id, name, mode: "photo"|"list", teams: [teamId], rankFrom, rankTo }
+   配了就用配置里的名称；没配则按名次推默认奖牌。                              */
+let AWARDS = [];
+
+function awardFor(team) {
+  const hit = (AWARDS || []).find((a) =>
+    (Array.isArray(a.teams) && a.teams.includes(team.id)) ||
+    (a.rankFrom != null && a.rankTo != null && team.rank >= a.rankFrom && team.rank <= a.rankTo));
+  if (hit && hit.name) return { label: hit.name, cls: hit.cls || medalOf(team.rank).cls || "" };
+  const m = medalOf(team.rank);
+  return {
+    label: m.cls === "gold" ? "Gold Medal" : m.cls === "silver" ? "Silver Medal" : m.cls === "bronze" ? "Bronze Medal" : "Honorable Mention",
+    cls: m.cls || "",
+  };
+}
+
+/* ── 全屏定名次 ─────────────────────────────────────────────────── */
+async function announceRank(team) {
+  const myGen = gen;
+
+  // 背景整屏铺队伍合照（没有/加载失败 → 默认头像；分辨率太低就虚化，避免放大糊成一块）
+  const photo = $("#anPhoto");
+  photo.classList.remove("lowres");
+  photo.onload = () => { photo.onload = null; photo.classList.toggle("lowres", !!photo.naturalWidth && photo.naturalWidth < 480); };
+  photo.onerror = () => { photo.onerror = null; photo.onload = null; photo.src = window.FALLBACK_AVATAR; photo.classList.add("lowres"); };
+  const bgUrl = team.photoUrl || team.logoUrl || "";
+  if (!bgUrl) photo.classList.add("lowres");
+  photo.src = bgUrl || window.FALLBACK_AVATAR;
+
+  // 左下角：校徽圆标
+  const logoWrap = $("#anLogoWrap"), logoImg = $("#anLogo");
+  logoImg.onerror = () => { logoImg.onerror = null; logoImg.src = window.FALLBACK_AVATAR; };
+  const instUrl = team.instLogoUrl || team.logoUrl || "";
+  if (instUrl) { logoImg.style.display = ""; logoImg.src = instUrl; logoWrap.classList.remove("blank"); }
+  else { logoImg.style.display = "none"; logoWrap.classList.add("blank"); }
+
+  // 第 1 行：名次 + 学校 - 队名
+  const school = String(team.school || "").trim();
+  const rankEl = $("#anRank");
+  rankEl.textContent = "#" + team.rank;
+  rankEl.className = "an-rank " + (awardFor(team).cls || "");
+  $("#anTeamLine").textContent = (school && school !== team.name) ? school + " - " + team.name : team.name;
+
+  // 第 2 行：队员
+  $("#anMembers").textContent = "队员：" + (team.members && team.members.length ? team.members.join(" / ") : "—");
+
+  // 中间：一血（First to solve problem X），有几个就几行
+  const fts = PROBLEMS.filter((p) => {
+    const c = team.probs[p.id];
+    return c && c.status === "ac" && c.time === ftsMap[p.id];
+  }).map((p) => p.label);
+  $("#anCites").innerHTML = fts.map((l) => '<div class="an-cite">First to solve problem ' + l + "</div>").join("");
+
+  // 奖牌 + 解题数
+  const award = awardFor(team);        // 控制台可覆盖；默认按名次推奖牌
+  const awl = $("#anAwardLine");
+  awl.textContent = award.label;
+  awl.className = "an-awardline " + (award.cls ? "medal-" + award.cls : "medal-none");
+  $("#anSolvedLine").textContent = "Solved " + team.solved + " Problem" + (team.solved === 1 ? "" : "s");
+
+  focusedTeamId = team.id;
+  hidePhoto();
+  $("#announce").classList.add("on");
+  tone(784, 0.14, "triangle", 0.06);
+  await sleep(1000 / Math.max(1, Math.sqrt(speed)));   // 大屏停留 1 秒
+  if (myGen !== gen) return;
+  $("#announce").classList.remove("on");
+  focusedTeamId = null;
+  await sleep(460);          // 等淡出结束
+
+}
+
+function hidePhoto() { const el = $("#spotThumb"); el.style.display = "none"; el.removeAttribute("src"); }
+async function revealLocked() {
+  if (!lockedTarget) return;
+  const myGen = gen;
+  const team = teams.find((t) => t.id === lockedTarget.teamId);
+  if (!team) { lockedTarget = null; return; }
+  const pid = lockedTarget.probId;
+  const cell = team.probs[pid];
+  const outcome = cell.outcome || { verdict: "ac" };
+  spot("揭晓 · " + team.name + " · 题目 " + (PROBLEMS.find((x) => x.id === pid) || {}).label,
+    outcome.verdict === "ac"
+      ? "通过（" + outcome.totalTries + " 次尝试，" + outcome.acTime + " 分钟）"
+      : "未通过（共 " + outcome.totalTries + " 次尝试）",
+    outcome.verdict === "ac" ? "✅" : "❌");
+  await animateCell(team, pid);
+  if (myGen !== gen) return;
+
+  const beforeRank = team.rank;
+  if (outcome.verdict === "ac") {
+    team.probs[pid] = { status: "ac", tries: outcome.totalTries, time: outcome.acTime };
+    tone(880, 0.16, "sine", 0.07);
+  } else {
+    team.probs[pid] = { status: "wa", tries: outcome.totalTries };
+    tone(190, 0.18, "square", 0.07);
+  }
+  revealedCount++;
+  lockedTarget = null;
+  computeFirstToSolve();
+  computeScoresAndSort();
+  const delta = beforeRank - team.rank;
+  climbingTeamId = delta > 0 ? team.id : null;
+  team.lastDelta = delta > 0 ? delta : 0;
+  focusedTeamId = team.id;
+  render({ flip: true, reveal: { teamId: team.id, probId: pid, verdict: outcome.verdict } });   // 不重新定位：焦点不跟队上移
+  if (climbingTeamId) {
+    clearTimeout(climbTimer);
+    climbTimer = setTimeout(() => { climbingTeamId = null; render(); }, Math.max(700, 1500 / speed));
+  }
+  await sleep(440);
+}
+/* 平滑滚动到指定位置（开场"从上滚到最下"用） */
+function scrollBoardTo(box, top, dur) {
+  if (!box) return Promise.resolve();
+  const from = box.scrollTop;
+  const dist = top - from;
+  if (Math.abs(dist) < 2) { box.scrollTop = top; return Promise.resolve(); }
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; box.scrollTop = top; resolve(); } };
+    const t0 = performance.now();
+    const step = () => {
+      if (done) return;
+      const p = Math.min(1, (performance.now() - t0) / dur);
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      box.scrollTop = from + dist * e;
+      if (p < 1) requestAnimationFrame(step); else finish();
+    };
+    requestAnimationFrame(step);
+    setTimeout(finish, dur + 120);   // 兜底：后台标签页节流 rAF 时仍能推进
+  });
+}
+
+/* ── 固定操作序列：每按一次空格消费一条，总条数开局固定 ─────────────
+   循环：取「尚未揭晓名次」里名次最靠后的那一队 →
+     · 它没有待解封提交了 → 大屏揭晓名次（每队恰好一次，按最终名次从后往前）
+     · 还有待解封提交     → 点名（换队才插一次）→ 每格 2 步：选中 / 揭晓
+   判题通过 → 该队名次立刻上升，下一轮重新挑「最靠后的未揭晓队」
+   总操作数 = 开场 2 + 点名次数 + 待解封格数×2 + 队数
+   本场 43 队 / 31 格 / 点名 28 = 2 + 28 + 62 + 43 = 135                  */
+let plan = [], planIndex = 0;
+
+function buildPlan() {
+  plan = [];
+  plan.push({ kind: "scrollTop" });        // ① 回到榜首
+  plan.push({ kind: "scrollBottom" });     // ② 从上滚到最下（开场）
+
+  // —— 沙盘：实时维护名次，用来判定「下一个目标」——
+  const sim = new Map(teams.map((t) => [t.id, { id: t.id, solved: t.solved, penalty: t.penalty, rank: t.rank }]));
+  const teamById = new Map(teams.map((t) => [t.id, t]));
+  const cellsOf = new Map(teams.map((t) => [t.id,
+    PROBLEMS.filter((p) => t.probs[p.id] && t.probs[p.id].status === "pending").map((p) => p.id)]));
+  const judged = new Set();                            // 该队待解封提交是否已全部判完
+  const unrevealed = new Set(teams.map((t) => t.id));  // 名次尚未揭晓
+  const cursor = new Map();                            // 每队判到第几条
+  let focusedId = null;                                // 当前选中的队伍
+
+  const rerank = () => {
+    const arr = [...sim.values()].sort((a, b) => (b.solved - a.solved) || (a.penalty - b.penalty));
+    arr.forEach((s, i) => { s.rank = i + 1; });
+  };
+  const lowestUnrevealed = () => {
+    let best = null;
+    for (const id of unrevealed) { const s = sim.get(id); if (!best || s.rank > best.rank) best = s; }
+    return best;
+  };
+
+  for (;;) {
+    const bottom = lowestUnrevealed();
+    if (!bottom) break;
+    const t = teamById.get(bottom.id);
+
+    const cells0 = cellsOf.get(t.id) || [];
+    // 该队已无待解封提交（或本来就没有）→ 大屏揭晓它的名次
+    if (judged.has(bottom.id) || cells0.length === 0) {
+      // 没有待解封提交的队：先"选中"再"揭晓"（两步）
+      if (cells0.length === 0) plan.push({ kind: "focus", teamId: bottom.id, noPending: true });
+      plan.push({ kind: "award", teamId: bottom.id });
+      judged.add(bottom.id);
+      unrevealed.delete(bottom.id);
+      continue;
+    }
+
+    // 选中 target（换队才插一次"选中"操作）
+    if (focusedId !== t.id) {
+      plan.push({ kind: "focus", teamId: t.id });
+      focusedId = t.id;
+    }
+
+    // 判一条：选中提交 → 判题
+    const cells = cellsOf.get(t.id) || [];
+    const idx = cursor.get(t.id) || 0;
+    const pid = cells[idx];
+    plan.push({ kind: "cellSelect", teamId: t.id, probId: pid });
+    plan.push({ kind: "cellJudge", teamId: t.id, probId: pid });
+    cursor.set(t.id, idx + 1);
+
+    const o = (t.probs[pid] || {}).outcome || {};
+    if (o.verdict === "ac") {                          // 通过 → 名次立刻上升
+      const s = sim.get(t.id);
+      s.solved += 1;
+      s.penalty += (o.acTime || 0) + 20 * Math.max(0, (o.totalTries || 1) - 1);
+      rerank();
+    }
+    if (idx + 1 >= cells.length) { judged.add(t.id); focusedId = null; }
+    // 循环回去：重新挑「当前尚未揭晓名次里、名次最靠后」的那一支
+  }
+
+  planIndex = 0;
+}
+
+
+/* 单条操作 */
+async function runOneOp() {
+  if (planIndex >= plan.length) { finish(); return; }
+  curGen = skipGen;                    // 本次动画的代数
+  setBadge("resolving");
+  const op = plan[planIndex++];
+
+  const boardEl = document.getElementById("board");
+
+  // —— 开场：回到榜首 / 从上滚到最下 ——
+  if (op.kind === "scrollTop") {
+    if (boardEl) boardEl.scrollTop = 0;
+    spot("准备就绪", "榜单将从上滚到最下，然后从最下开始滚榜", "🏁");
+    updateOpCounter(); return;
+  }
+  if (op.kind === "scrollBottom") {
+    spot("从上滚到最下…", "滚到底部后开始自下而上滚榜", "⬇");
+    await scrollBoardTo(boardEl, boardEl ? boardEl.scrollHeight : 0, 2400);
+    updateOpCounter(); return;
+  }
+
+  // —— ① 选中这个人 ——
+  if (op.kind === "focus") {
+    const team = teams.find((t) => t.id === op.teamId);
+    if (!team) return;
+    focusedTeamId = team.id;
+    lockedTeamId = team.id;
+    lockedTarget = null;
+    render();
+    centerRow(team.id);                       // 焦点固定到屏幕正中
+    spot("选中 · #" + team.rank + " " + team.name,
+      op.noPending
+        ? "封榜成绩 " + team.solved + " 题 · 无待解封提交 —— 按空格揭晓名次"
+        : "封榜成绩 " + team.solved + " 题 —— 按空格揭晓封榜提交", "🎯");
+    tone(392, 0.08, "sine", 0.04);
+    updateOpCounter(); return;
+  }
+
+  // —— 每个待解封提交 = 2 次操作 ——
+  // ① 高光选中该提交（描边呼吸）
+  if (op.kind === "cellSelect") {
+    const team = teams.find((t) => t.id === op.teamId);
+    if (!team) return;
+    focusedTeamId = team.id;
+    lockedTeamId = team.id;
+    lockedTarget = { teamId: op.teamId, probId: op.probId };
+    render();
+    const pr0 = PROBLEMS.find((p) => p.id === op.probId);
+    spot("选中提交 · " + team.name + " · 题目 " + (pr0 ? pr0.label : op.probId),
+      "封榜后提交 —— 按空格判题", "🔎");
+    tone(520, 0.07, "sine", 0.035);
+    await sleep(320);
+    updateOpCounter(); return;
+  }
+  // ② 判题（通过则排名上移，焦点不跟随）
+  if (op.kind === "cellJudge") {
+    const team = teams.find((t) => t.id === op.teamId);
+    if (!team) return;
+    if (!lockedTarget) lockedTarget = { teamId: op.teamId, probId: op.probId };
+    await revealLocked();
+    updateOpCounter(); return;
+  }
+  // ③ 大屏揭示
+  if (op.kind === "award") {
+    const team = teams.find((t) => t.id === op.teamId);
+    if (!team) return;
+    team.finalized = true;
+    computeFirstToSolve();
+    computeScoresAndSort();
+    focusedTeamId = team.id;
+    lockedTeamId = team.id;
+    render({ flip: true });
+    centerRow(team.id);
+    await announceRank(team);
+    updateOpCounter(); return;
+  }
+
+  updateOpCounter();
+}
+
+/*  按一次空格 = 排队一条操作
+    动画进行中再按：打断当前动画（跳过剩余等待），并把这次按键排进队列
+    长按空格 = 浏览器连发 keydown → 连续排队 → 快速滚榜 */
+let stepQueue = 0;
+
+async function stepOnce() {
+  if (isFinished) return;
+  if (busy) { stepQueue++; skipGen++; return; }   // 打断 + 排队
+  busy = true;
+  try {
+    do {
+      if (stepQueue > 0) stepQueue--;
+      await runOneOp();
+    } while (stepQueue > 0 && !isFinished);
+  } finally { busy = false; }
+}
+
+function updateOpCounter() {
+  const el = $("#opCnt");
+  if (el) el.textContent = planIndex + " / " + plan.length;
+}
+function finish() {
+  isFinished = true;
+  setBadge("final");
+  spot("滚榜完成 · FINALIZED", "全部 " + totalPendingInitial + " 个封榜格子已解封", "🏆");
+  lockedTeamId = null; focusedTeamId = null; lockedTarget = null;   // 结束后不该再残留"正在解封"的高亮
+  computeFirstToSolve(); computeScoresAndSort(); render();
+  tone(523.25, 0.45, "triangle", 0.09);
+  setTimeout(() => tone(659.25, 0.45, "triangle", 0.09), 120);
+  setTimeout(() => tone(783.99, 0.45, "triangle", 0.09), 240);
+  setTimeout(() => tone(1046.5, 0.6, "triangle", 0.09), 380);
+}
+async function autoPlay() {
+  if (isAutoPlaying) { isAutoPlaying = false; $("#btnAuto").textContent = "▶ 自动滚榜"; return; }
+  isAutoPlaying = true; $("#btnAuto").textContent = "⏸ 暂停";
+  while (isAutoPlaying && !isFinished) {
+    try {
+      await stepOnce();
+    } catch (err) {
+      spot("ERROR", String((err && err.message) || err), "⚠");
+      console.error(err);
+      break;
+    }
+    await sleep(lockedTarget ? 200 : 420);
+  }
+  isAutoPlaying = false; $("#btnAuto").textContent = "▶ 自动滚榜";
+}
+
+/* ==========================================================================
+   启动
+   ========================================================================== */
+function boot(model) {
+  gen++;
+  S = model; teams = model.teamList; PROBLEMS = model.problems || PROBLEMS;
+  computeFirstToSolve();
+  computeScoresAndSort();
+  totalPendingInitial = countPending();
+  revealedCount = 0;
+  lockedTarget = null; focusedTeamId = null; climbingTeamId = null;
+  lockedTeamId = null; board.style.paddingTop = ""; board.style.paddingBottom = ""; hidePhoto();
+  $("#announce").classList.remove("on");
+  isFinished = false; isAutoPlaying = false; busy = false;
+  for (const t of teams) t.finalized = false;   // 每支队伍都要逐一点名确认
+  buildPlan();
+  $("#btnAuto").textContent = "▶ 自动滚榜";
+  $("#cName").textContent = S.name;
+  $("#cSub").innerHTML = "操作 <b class='mono' id='opCnt'>0 / 0</b> · 已解封 <b class='mono' id='cnt'>0</b> / <b class='mono' id='cntAll'>0</b>";
+  const lgp = $("#cLogo");
+  lgp.onerror = () => { lgp.onerror = null; lgp.style.display = "none"; };
+  if (S.contestLogoUrl) { lgp.src = S.contestLogoUrl; lgp.style.display = ""; } else lgp.style.display = "none";
+  $("#modeTag").style.display = S.individual ? "" : "none";
+  setBadge("frozen");
+  initHud(); resetHud();
+  spot("准备就绪 · 点击【自动滚榜】或按空格键开始",
+    "共 " + totalPendingInitial + " 个待解封格子 · " + teams.length + " 队 / " + PROBLEMS.length + " 题", "🏁");
+  render();
+  requestAnimationFrame(() => {
+    ensureCenterRange();
+    const last = board.querySelector(".row:last-of-type");
+    if (last) centerRow(last.dataset.teamId);
+  });
+  toast("已加载：" + S.name + " · " + teams.length + " 队 / " + PROBLEMS.length + " 题 / " + totalPendingInitial + " 个待解封格");
+}
+
+
+/* ==========================================================================
+   交互
+   ========================================================================== */
+function bind() {
+  $("#btnAuto").onclick = autoPlay;
+  $("#btnStep").onclick = () => stepOnce();
+  $("#btnSound").onclick = (e) => { sound = !sound; e.currentTarget.textContent = sound ? "🔊" : "🔇"; };
+  $("#btnImport").onclick = () => $("#overlay").classList.add("on");
+  $("#btnReset").onclick = () => loadBuiltin();
+  $("#btnDemo").onclick = () => { $("#overlay").classList.remove("on"); loadBuiltin().catch((e) => toast("加载失败: " + e.message)); };
+  $("#btnPickDir").onclick = async () => {
+    try {
+      if (!window.showDirectoryPicker) { toast("当前浏览器不支持目录选择，请用「选择文件夹」或拖入"); return; }
+      const root = await window.showDirectoryPicker({ mode: "read" });
+      $("#overlay").classList.remove("on");
+      toast("正在读取 CDP…");
+      await loadFromDirHandle(root);
+    } catch (e) { if (e && e.name !== "AbortError") toast("加载失败: " + e.message); }
+  };
+  $("#btnPickFeed").onclick = () => $("#feedInput").click();
+  $("#feedInput").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    $("#overlay").classList.remove("on");
+    try {
+      const text = await f.text();
+      const m = await loadSource({ kind: "none", async list() { return []; }, async readText() { return ""; }, async readBlob() { throw new Error("x"); } }, text);
+      m.problems = PROBLEMS; boot(m);
+    } catch (err) { toast("解析失败: " + err.message); }
+  };
+  $("#speeds").onclick = (e) => {
+    const b = e.target.closest("button[data-s]"); if (!b) return;
+    speed = Number(b.dataset.s);
+    [...$("#speeds").children].forEach((x) => x.classList.toggle("on", x === b));
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space") { e.preventDefault(); stepOnce(); }
+    else if (e.key.toLowerCase() === "p") autoPlay();
+    else if (e.key.toLowerCase() === "m") $("#btnSound").click();
+    else if (e.key.toLowerCase() === "r") $("#btnReset").click();
+  });
+  ["dragenter", "dragover"].forEach((k) => document.addEventListener(k, (e) => { e.preventDefault(); }));
+  document.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    if (!e.dataTransfer) return;
+    const items = e.dataTransfer.items ? [...e.dataTransfer.items] : [];
+    const list = [];
+    const walkEntry = (entry, path) => new Promise((res) => {
+      if (!entry) return res();
+      if (entry.isFile) {
+        entry.file((f) => { f.relPath = (path ? path + "/" : "") + f.name; list.push(f); res(); }, () => res());
+      } else if (entry.isDirectory) {
+        const r = entry.createReader();
+        const step = () => r.readEntries((batch) => {
+          if (!batch.length) return res();
+          Promise.all(batch.map((x) => walkEntry(x, (path ? path + "/" : "") + entry.name))).then(step, step);
+        }, () => res());
+        step();
+      } else res();
+    });
+    for (const it of items) {
+      const en = it.webkitGetAsEntry && it.webkitGetAsEntry();
+      if (en) await walkEntry(en, "");
+    }
+    if (!list.length && e.dataTransfer.files.length) [...e.dataTransfer.files].forEach((f) => list.push(f));
+    if (!list.length) { toast("没有可读取的文件"); return; }
+    $("#overlay").classList.remove("on");
+    toast("正在读取 " + list.length + " 个文件…");
+    try { await loadFromFiles(list); } catch (err) { toast("加载失败: " + err.message); }
+  });
+  board.addEventListener("wheel", (e) => { board.scrollTop += e.deltaY; }, { passive: true });
+  let rzT = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(rzT);
+    rzT = setTimeout(() => {
+      ensureCenterRange();
+      if (focusedTeamId) centerRow(focusedTeamId);
+      else if (lockedTarget) centerRow(lockedTarget.teamId);
+    }, 120);
+  });
+}
+
+bind();
+loadBuiltin().catch((e) => { console.error(e); toast("内置示例加载失败: " + e.message); });
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>ICPC 大屏 / 滚榜 Demo</title>
+<style>
+body{margin:0;height:100vh;display:grid;place-items:center;background:#07080a;color:#e5e7eb;
+ font-family:Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{display:flex;gap:2rem}
+a.card{display:flex;flex-direction:column;gap:.6rem;width:22rem;padding:2rem;border-radius:.8rem;
+ background:#11141b;border:1px solid #262b36;text-decoration:none;color:inherit;transition:.2s}
+a.card:hover{border-color:#3b82f6;transform:translateY(-3px)}
+.card h2{margin:0;font-size:1.4rem}
+.card p{margin:0;color:#8b93a5;font-size:.85rem;line-height:1.6}
+.card span{font-size:.7rem;color:#64748b}
+</style></head><body>
+<div class="wrap">
+  <a class="card" href="broadcast.html"><h2>赛时大屏</h2>
+    <p>轮播：总榜 / 每题通过情况 / 判题队列 / 分段滚动榜 / 封榜倒计时</p>
+    <span>broadcast.html</span></a>
+  <a class="card" href="resolver.html"><h2>滚榜</h2>
+    <p>封榜后单独打开：逐队点名、逐格解封、全屏定名次</p>
+    <span>resolver.html</span></a>
+</div>
+</body></html>

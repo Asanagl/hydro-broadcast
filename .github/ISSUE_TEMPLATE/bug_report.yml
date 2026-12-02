@@ -1,0 +1,130 @@
+name: 🐛 Bug 反馈
+description: 页面显示错误、数据不对、服务报错、操作没反应
+title: "[页面] 一句话描述现象"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量写清楚复现步骤，能复现的问题才能修。
+        **issue 是公开的**：不要贴 `data/config.json`、账号密码、cookie、令牌；选手姓名、学号、QQ 号请打码。
+        安全漏洞请不要在这里提，按 [贡献指南 · 安全问题](https://github.com/Asanagl/hydro-broadcast/blob/main/CONTRIBUTING.md#安全问题) 私下报告。
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我搜索过已有 issue，没有重复
+          required: true
+        - label: 我已更新到最新的 main 并重启服务，问题仍然存在（比赛进行中没法更新的可以不勾，请在「版本」里注明）
+        - label: 我贴的内容里没有密码、cookie、令牌和未打码的选手个人信息
+          required: true
+
+  - type: dropdown
+    id: page
+    attributes:
+      label: 出问题的位置
+      multiple: true
+      options:
+        - 大屏 /screen
+        - 滚榜 /resolver
+        - 控制台 /console
+        - 服务端（启动 / 轮询 / 登录 / 接口）
+        - demo/ 离线页面
+        - 文档
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题描述
+      description: 发生了什么？什么时候开始的？是每次都出现还是偶尔出现？
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 控制台填好地址和比赛 ID，保存并连接
+        2. 打开 /screen，等到封榜
+        3. 分段榜翻到第二屏时……
+    validations:
+      required: true
+
+  - type: textarea
+    id: result
+    attributes:
+      label: 期望结果 / 实际结果
+      description: 应该是什么样、实际是什么样。可以直接粘贴截图（选手信息请打码）。
+      placeholder: |
+        期望：……
+        实际：……
+    validations:
+      required: true
+
+  - type: dropdown
+    id: phase
+    attributes:
+      label: 出问题时的比赛阶段
+      options:
+        - 不涉及 / 不确定
+        - 开赛前
+        - 比赛中（未封榜）
+        - 封榜后
+        - 比赛结束后 / 滚榜
+        - 离线导入的 CDP
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志
+      description: 控制台「日志」页的相关条目，或启动服务的终端输出。请先删掉密码、cookie、令牌。
+      render: text
+
+  - type: textarea
+    id: console
+    attributes:
+      label: 浏览器报错
+      description: 浏览器按 F12 →「Console / 控制台」里的红色报错（没有可不填）。
+      render: text
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 在项目目录运行 `git rev-parse --short HEAD`；下载 zip 的写下载日期。
+    validations:
+      required: true
+
+  - type: input
+    id: node
+    attributes:
+      label: Node 版本
+      description: "`node -v` 的输出"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统和浏览器
+      placeholder: 例如 Windows 11 + Edge 131
+    validations:
+      required: true
+
+  - type: input
+    id: hydro
+    attributes:
+      label: Hydro 版本与比赛规模
+      description: 和 OJ 数据有关的问题请填写；不知道 Hydro 版本可以只写比赛规模。
+      placeholder: 例如 Hydro 4.x，45 队 / 10 题，比赛在非默认域
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他补充
+      description: 部署方式（内网 / 公网 / 反向代理）、多块显示器、自己试过的办法等。

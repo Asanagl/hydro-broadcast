@@ -1,0 +1,5 @@
+# data/ 下全是运行数据（账号密码、气球状态、默认照片…），一律不进仓库
+data/*
+!data/.gitkeep
+node_modules/
+*.log

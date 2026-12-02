@@ -1,0 +1,41 @@
+name: ❓ 使用问题
+description: 不知道怎么配置或操作，或者文档没写清楚
+title: "[使用] 一句话描述问题"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提问前请先看 [README 的常见问题](https://github.com/Asanagl/hydro-broadcast#常见问题)，很多部署和连接问题那里都有答案。
+        **issue 是公开的**：不要贴账号密码、cookie、令牌；OJ 地址不想公开可以写成 `https://oj.example.com`。
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我看过 README 的「快速开始」和「常见问题」
+          required: true
+        - label: 我贴的内容里没有密码、cookie、令牌
+          required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: 想做什么
+      description: 你想达到什么效果？
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: 已经试过什么
+      description: 做了哪些操作、看到了什么提示（可以附截图，以及控制台「日志」页的内容）。
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: 例如 Windows 11 / Node v20.11 / Edge 131 / 内网多台电脑访问
